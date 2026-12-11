@@ -2,6 +2,7 @@ import { MODULE_BY_KEY } from '@/data/modules'
 import { allRows, listRows, resetRows, saveRows } from '@/data/local-store'
 import type { ActionResult, EntryRow, ModuleMeta, OverviewResult, PageResult } from '@/data/types'
 import { domainFor } from '@/domain'
+import { clearAttributionStorage } from '@/domain/attribution/state'
 
 // 会写进数据的「往回走」动作：命中就把这条记录标成异常态，看板上能一眼看出来。
 const NEGATIVE_ACTIONS = ['撤回', '撤销', '作废', '拒绝', '驳回', '停用', '忽略', '下线', '回滚']
@@ -324,6 +325,8 @@ export function batchResetAll(): void {
   for (const meta of MODULE_BY_KEY.values()) {
     resetRows(meta.key)
   }
+  // 长任务归因复核的结算状态使用独立 localStorage 键，一并回到默认基线。
+  clearAttributionStorage()
 }
 
 // ========== 增强导出 ==========

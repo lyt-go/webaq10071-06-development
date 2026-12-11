@@ -61,6 +61,36 @@ npm run build
 | 阈值监控 | `threshold` | 阈值监控 | 指标名称、预设阈值、达标判定 |
 | 导出报告 | `export` | 导出报告 | 报告格式、覆盖日期、生成时刻 |
 
+## 长任务归因复核（新增专项页）
+
+路由 `/attribution`（侧边栏「长任务归因」；在 `交互就绪`、`事件处理` 模块页底部内嵌同一面板；
+别名 `/long-task-attribution`、`/timing-attribution`、`/tti-attribution`、`/longtask` 也可直达）。
+
+它把「交互就绪」查询的一次资源等待沿真实浏览器时序拆到可核对的重叠依据，解决同一阻塞证据被两个操作重复领用的问题：
+
+- **基线时序**（`src/domain/attribution/scenario.ts`）：资源等待 `RW-TTI-QUERY-001` 为 [1200,3000]ms（全长 1800ms），
+  其中真实发生两段长任务 `LT-0001`（[1320,1600]，280ms）与 `LT-0002`（[1900,2480]，580ms），
+  形成重叠依据 `OV-0001`=280ms、`OV-0002`=580ms；去重主线程占用 **860ms**，无重叠的网络切片合计 **940ms**（860+940=1800 闭合）。
+- **原请求归因**：切片表逐段标明 `网络等待`（NET-0001/0002/0003）与 `主线程占用`（OV-0001/0002），并附 Resource Timing 网络阶段。
+- **两次操作复核**：`OP-TTI-QUERY-01`（发起请求的原操作，交互就绪复核组允许值 600ms）与
+  `OP-RELEASE-EVENT-02`（后来实际受到主线程等待影响的操作，发布事件复核组允许值 300ms）引用同一个等待；
+  事件处理复核按去重重叠 860ms 判定两者都**超过组内允许值**。两次独立发布检查 `REL-TTI-ACCEPT-01`、`REL-RELEASE-ACCEPT-02` 同时申请凭据。
+- **唯一结算**：阻塞凭据 `CB-RW-TTI-QUERY-001` 只有一份。面板可一键把归属结算给任一采用路径（默认第一种：发起请求的原操作；可改判、可清除），
+  归属方在发布时可领取完整 860ms 阻塞；另一方仍可核对全部真实等待，但发布状态为「仅核对证据，不重复领取」。
+  结算状态持久化在 `localStorage` 的 `load-timeline:attribution-state:v1`。
+- **整页去重**：`src/domain/attribution/engine.ts` 用区间交集/并集/补集计算；整页合计按重叠区间物理身份只计一次
+  （去重 860ms，而不是两操作申领口径 1720ms），并展示重复领取拦截次数。
+- **真实采集与性能口径**：`src/perf/timing-collector.ts` 用 `PerformanceObserver` 异步采集 `longtask`/`resource`，
+  回调只做定长记录；面板提供「连续复测 100 次按钮操作」与 `data-testid="retest-probe"` 探针按钮。
+  生产构建（`npm run build` + `vite preview`）下，连续 100 次按钮操作窗口内长任务数为 0（已用独立 PerformanceObserver 复测验证）。
+- **编程接口**：浏览器控制台或自动化脚本可调用 `window.__TIMING_ATTRIBUTION__`
+  （别名 `window.__LONG_TASK_ATTRIBUTION__`、`window.__ATTRIBUTION_API__`），
+  提供 `getPageAggregation()`、`report()`、`getClaim(id)`、`settle(id)`、`review(id)`、`reset()` 与 `collector`。
+- 主要自动化钩子：`data-testid="attribution-panel"`、`timeline-bar-LT-0001/LT-0002/OV-0001/OV-0002`、
+  `slice-OV-0001`、`operation-card-OP-TTI-QUERY-01`、`operation-card-OP-RELEASE-EVENT-02`、
+  `verdict-*`、`claim-*`、`settle-to-*`、`settlement-banner`、`page-dedup-block-ms`、`page-raw-claim`、
+  `retest-100-run`、`retest-probe`、`retest-longtask-count`。
+
 ## 约定
 
 - 所有模块共享 `frontend/src/views/WorkbenchView.vue|tsx`，读写统一走

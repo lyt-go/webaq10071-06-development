@@ -26,12 +26,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { downloadAllJson, downloadCrossModuleCsv, batchResetAll, generateCrossModuleReport } from '@/api/local-service'
+import { timingCollector } from '@/perf/timing-collector'
 
 const reportSummary = ref('')
 
 const metaInfo = computed(() => reportSummary.value)
 
 onMounted(() => {
+  // 全局启动轻量时序采集（异步 observer，不增加点击热路径开销）。
+  timingCollector.start()
   try {
     const report = generateCrossModuleReport()
     reportSummary.value = `共${report.totalModules}个模块，${report.totalEntries}条记录`
@@ -70,6 +73,7 @@ const navItems = [
   { label: "最大绘制", path: "/lcp" },
   { label: "首次输入", path: "/fid" },
   { label: "交互就绪", path: "/tti" },
+  { label: "长任务归因", path: "/attribution" },
   { label: "慢资源", path: "/slow" },
   { label: "加载优先级", path: "/priority" },
   { label: "阻塞清单", path: "/block" },

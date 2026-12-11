@@ -84,6 +84,27 @@
       </tbody>
     </table></div>
 
+    <section
+      v-if="moduleKey === 'tti' || moduleKey === 'event'"
+      class="attr-embed"
+      data-testid="attribution-embed"
+    >
+      <div class="attr-embed-head">
+        <div>
+          <h3 class="attr-embed-title">浏览器资源时序 · 长任务归因复核</h3>
+          <p class="attr-embed-desc">
+            {{ moduleKey === 'tti'
+              ? '交互就绪不再只看长任务数与阻塞因素：沿真实浏览器时序核对资源等待与两段长任务的重叠，并复核组内允许值与阻塞凭据归属。'
+              : '事件处理复核可对照各组内允许值判定同一段资源等待是否超标；同一等待被两个操作引用时，阻塞凭据唯一结算，关系在各操作与整页结果中可见。' }}
+          </p>
+        </div>
+        <RouterLink class="btn primary" data-testid="open-attribution-page" to="/attribution">
+          在专属页面查看完整复核
+        </RouterLink>
+      </div>
+      <AttributionPanel />
+    </section>
+
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
@@ -122,6 +143,7 @@ import {
 } from '@/api/local-service'
 import type { EntryRow } from '@/data/types'
 import { domainFor } from '@/domain'
+import AttributionPanel from '@/components/AttributionPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -286,3 +308,38 @@ async function reload() {
 
 onMounted(reload)
 </script>
+
+<style scoped>
+.attr-embed {
+  margin: 24px 0 8px;
+  padding: 18px;
+  border: 1px solid var(--border, #cfdbd5);
+  border-radius: 14px;
+  background: #f2f5f0;
+}
+.attr-embed-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.attr-embed-title {
+  margin: 0;
+  font-size: 19px;
+  color: #163e32;
+}
+.attr-embed-desc {
+  margin: 6px 0 0;
+  max-width: 820px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted, #50665e);
+}
+@media (max-width: 720px) {
+  .attr-embed {
+    padding: 12px;
+  }
+}
+</style>
